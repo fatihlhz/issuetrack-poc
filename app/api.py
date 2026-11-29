@@ -120,6 +120,14 @@ def version():
 
 
 # --------------------------------------------------------------------------
+# Ping
+
+@router.get("/ping")
+def ping():
+    return {"ping": "pong"}
+
+
+# --------------------------------------------------------------------------
 # Authentication
 
 @router.post("/auth/register", status_code=201)
