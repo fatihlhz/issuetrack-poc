@@ -103,6 +103,7 @@
         <h1>Issues</h1>
         <button id="new-issue-btn" type="button">New issue</button>
       </div>
+      <p id="issues-context" class="empty" role="status"></p>
       <form id="issue-form" class="form hidden" aria-label="Create issue">
         <div class="field"><label for="is-title">Title</label>
           <input id="is-title" name="title" type="text" maxlength="200" required></div>
@@ -129,6 +130,9 @@
         </label>
         <label>Overdue
           <select id="f-overdue"><option value="">Any</option><option value="true">Overdue</option><option value="false">Not overdue</option></select>
+        </label>
+        <label>Assignee
+          <select id="f-assignee"><option value="">Any</option></select>
         </label>
         <button type="submit" class="secondary">Apply filters</button>
       </form>

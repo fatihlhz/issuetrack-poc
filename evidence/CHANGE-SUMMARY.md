@@ -1,3 +1,73 @@
+# CHANGE SUMMARY — Core UI/UX & Bug Fixes: CSS readability, project-scoped issues, assignee filter & display
+
+Date: 2026-12-24 (UTC) · Branch: `fix/ui-core-ux` · Application: **IssueTrack Lite**
+
+## Scope
+
+Four focused UI/UX and bug-fix changes based on `origin/main` (`6e4d9f7`):
+
+- **A. CSS — white-on-white button text** (`.prj-list li button`, `.ws-list li button`):
+  The project and workspace nav buttons had no explicit text color, inheriting
+  the default browser style which rendered white on white (unreadable). Fixed by
+  adding `color: var(--fg)` to the button rule. Also added a selected-state
+  highlight (`.prj-list li button[aria-current="true"]`) with an accent
+  background so the active project is visually distinct.
+
+- **B. Project click → scoped Issues view**:
+  Clicking a project in the Projects view now sets `selectedProject`, and
+  `loadIssues()` automatically includes `project_id` in the API query when a
+  project is selected. A context line (`#issues-context`) shows
+  "Project: {name}" above the issue list. `renderProjects` manages the
+  `aria-current` attribute so the CSS selected highlight works.
+
+- **C. Assignee filter (`#f-assignee`)**:
+  Added a new `<select id="f-assignee">` control in the issue-filter form,
+  populated via `fillAssigneeSelects()` with workspace members. The
+  `#issue-filters` submit handler now captures `$("f-assignee").value` into
+  `issueFilters.assignee`, and `loadIssues()` appends `assignee` to the
+  query string when set.
+
+- **D. Issue detail — assignee display_name**:
+  `openIssueDetail` now resolves `iss.assignee_id` to the member's
+  `display_name` (via `members.find(...)`) and renders that in the detail
+  dialog's `dl`. Falls back to the raw id if the member lookup fails, and
+  renders "Unassigned" when `assignee_id` is null.
+
+## Code change
+
+| File | Change |
+|---|---|
+| `static/styles.css` | Added `color: var(--fg)` to `.ws-list li button, .prj-list li button` (line 37). Added `.prj-list li button[aria-current="true"]` accent-background rule (line 39). |
+| `app/api.py` | `list_issues` now accepts `project_id: Optional[str]` query param; validates length ≤ 64; appends to WHERE clause. |
+| `static/index.html` | Added `<p id="issues-context" class="context-note">` inside `#view-issues` (line 106). Added `<select id="f-assignee">` inside `#issue-filters` (line 135). |
+| `static/app.js` | `issueFilters` object now includes `assignee`. `renderProjects` sets `aria-current="true"` on the selected project button. `loadIssues` reads `selectedProject` into `#issues-context` and adds `project_id` param. `fillAssigneeSelects` populates `#f-assignee`. `#issue-filters` submit handler captures `$("f-assignee").value` into `issueFilters.assignee`. `openIssueDetail` resolves `assignee_id` → `display_name`. |
+| `tests/test_api_integration.py` | New `test_issue_list_project_id_filter`: creates two projects each with one issue, verifies unfiltered count = 2, filtered-by-p1 = 1, filtered-by-p2 = 1, and that an invalid (>64 char) `project_id` returns 400/422. |
+
+## Test evidence
+
+- `node --check static/app.js` → passes (exit 0).
+- Full regression: **76 passed, 0 failed** (`python -m pytest -q`), up from 75
+  baseline — 1 new test (`test_issue_list_project_id_filter`), zero regressions.
+- Browser E2E verification (`python run.py`, sign-in with `e2e@test.com`):
+  - **A.** Project and workspace buttons render with dark text on light
+    background — readable (no more white-on-white).
+  - **B.** Clicking "Alpha Project" in the Projects view navigates to the
+    Issues view; `#issues-context` displays "Project: Alpha Project"; only
+    the Alpha issue ("Alpha Bug 1") is listed, not the Beta issue.
+  - **C.** The Assignee dropdown in `#issue-filters` shows
+    "E2E Tester (ADMIN)" as an option (populated from workspace members).
+  - **D.** Opening "Alpha Bug 1" in the issue-detail dialog shows
+    **Assignee: E2E Tester** (resolved `display_name`), not the raw
+    `assignee_id`.
+
+## Commits
+
+| SHA | Message |
+|-----|---------|
+| (this branch) | `fix(ui): CSS readability, project-scoped issues, assignee filter, and display_name in detail` |
+
+---
+
 # CHANGE SUMMARY — Bug Fix: Browser login E2E failure (FR-002 / AC-002) from nested forms
 
 Date: 2026-12-21 (UTC) · Branch: `fix/ui-login-e2e` · Application: **IssueTrack Lite**

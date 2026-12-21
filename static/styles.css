@@ -34,8 +34,9 @@ button.danger { border-color: var(--err); color: var(--err); }
 .loading { color: #555; }
 .auth-links { margin-top: 12px; }
 .ws-list, .prj-list, .issue-list, .activity-list { list-style: none; padding: 0; display: grid; gap: 8px; }
-.ws-list li button, .prj-list li button { width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px; cursor: pointer; }
+.ws-list li button, .prj-list li button { width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px; cursor: pointer; color: var(--fg); }
 .ws-list li button:hover, .prj-list li button:hover { border-color: var(--accent); }
+.prj-list li button[aria-current="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 .dash-box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin: 10px 0; }
 .stat-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
 .stat-list li { background: #eef1f6; border-radius: 6px; padding: 10px; display: flex; justify-content: space-between; }

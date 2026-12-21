@@ -667,6 +667,38 @@ def test_issue_list_filters_and_pagination(env, admin, workspace):
     assert c.get(f"/api/workspaces/{other['id']}/issues", headers=auth(tok)).json()["total_items"] == 0
 
 
+def test_issue_list_project_id_filter(env, admin, workspace):
+    c, ws, tok = env["client"], workspace, admin[0]
+    p1 = _make_project(c, tok, ws, name="Filter P1")
+    p2 = _make_project(c, tok, ws, name="Filter P2")
+    iss1 = _make_issue(c, tok, ws, p1, title="only-p1")
+    iss2 = _make_issue(c, tok, ws, p2, title="only-p2")
+
+    # No filter — both issues
+    r = c.get(f"/api/workspaces/{ws['id']}/issues?page_size=100", headers=auth(tok))
+    assert r.status_code == 200 and r.json()["total_items"] == 2
+
+    # Filter by p1
+    r = c.get(f"/api/workspaces/{ws['id']}/issues?project_id={p1['id']}&page_size=100", headers=auth(tok))
+    assert r.status_code == 200
+    j = r.json()
+    assert j["total_items"] == 1
+    assert j["items"][0]["project_id"] == p1["id"]
+    assert j["items"][0]["title"] == "only-p1"
+
+    # Filter by p2
+    r = c.get(f"/api/workspaces/{ws['id']}/issues?project_id={p2['id']}&page_size=100", headers=auth(tok))
+    assert r.status_code == 200
+    j = r.json()
+    assert j["total_items"] == 1
+    assert j["items"][0]["project_id"] == p2["id"]
+
+    # Invalid project_id (> 64 chars) → 422
+    bad = "x" * 65
+    r = c.get(f"/api/workspaces/{ws['id']}/issues?project_id={bad}", headers=auth(tok))
+    assert r.status_code in (400, VALIDATION), f"got {r.status_code} {r.text}"
+
+
 def test_issue_delete_tenant_scoped(env, admin, workspace):
     c, ws, tok = env["client"], workspace, admin[0]
     proj = _make_project(c, tok, ws)

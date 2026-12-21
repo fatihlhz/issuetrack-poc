@@ -215,8 +215,11 @@ function renderProjects(items) {
   host.replaceChildren();
   if (items.length === 0) host.appendChild(el("li", { class: "empty", text: "No projects yet." }));
   for (const p of items) {
+    const isSelected = selectedProject && p.id === selectedProject.id;
     const btn = el("button", { text: p.archived ? `${p.name} (archived, read-only)` : p.name,
-      "aria-label": `Open project ${p.name}${p.archived ? " (archived)" : ""}`, onclick: () => {
+      "aria-label": `Open project ${p.name}${p.archived ? " (archived)" : ""}`,
+      "aria-current": isSelected ? "true" : "false",
+      onclick: () => {
         selectedProject = p;
         $("new-issue-btn").disabled = p.archived;
         showView("issues");
@@ -246,7 +249,7 @@ $("prj-form").addEventListener("submit", async (ev) => {
 
 /* ---------------- issues ---------------- */
 
-let issueFilters = { status: "", priority: "", overdue: "", page: 1 };
+let issueFilters = { status: "", priority: "", assignee: "", overdue: "", page: 1 };
 const PAGE_SIZE = 10;
 
 function issueCard(iss, withDelete) {
@@ -274,7 +277,13 @@ async function loadIssues() {
   $("issues-error").classList.add("hidden");
   fillAssigneeSelects();
   try {
+    // Show project context
+    const ctx = $("issues-context");
+    ctx.textContent = selectedProject
+      ? "Project: " + selectedProject.name
+      : "All projects in workspace";
     const q = new URLSearchParams();
+    if (selectedProject) q.set("project_id", selectedProject.id);
     if (issueFilters.status) q.set("status", issueFilters.status);
     if (issueFilters.priority) q.set("priority", issueFilters.priority);
     if (issueFilters.assignee) q.set("assignee_id", issueFilters.assignee);
@@ -320,6 +329,11 @@ function fillAssigneeSelects() {
     ds.replaceChildren(el("option", { value: "", text: "Unassigned" }));
     for (const m of members) ds.appendChild(el("option", { value: m.user_id, text: m.display_name }));
   }
+  const fs = $("f-assignee");
+  if (fs) {
+    fs.replaceChildren(el("option", { value: "", text: "Any" }));
+    for (const m of members) fs.appendChild(el("option", { value: m.user_id, text: m.display_name + " (" + m.role + ")" }));
+  }
 }
 
 $("issue-filters").addEventListener("submit", (ev) => {
@@ -327,6 +341,7 @@ $("issue-filters").addEventListener("submit", (ev) => {
   issueFilters = {
     status: $("f-status").value,
     priority: $("f-priority").value,
+    assignee: $("f-assignee").value,
     overdue: $("f-overdue").value,
     page: 1,
   };
@@ -374,7 +389,9 @@ async function openIssueDetail(issueId) {
     dl.replaceChildren(
       el("dt", { text: "Status" }), el("dd", { text: iss.status }),
       el("dt", { text: "Priority" }), el("dd", { text: iss.priority }),
-      el("dt", { text: "Assignee" }), el("dd", { text: iss.assignee_id ? iss.assignee_id : "Unassigned" }),
+      el("dt", { text: "Assignee" }), el("dd", { text: iss.assignee_id
+        ? ((members.find(m => m.user_id === iss.assignee_id) || {}).display_name || iss.assignee_id)
+        : "Unassigned" }),
       el("dt", { text: "Due date" }), el("dd", { text: iss.due_date ? iss.due_date : "None" }),
       el("dt", { text: "Description" }), el("dd", { text: iss.description || "—" }),
     );

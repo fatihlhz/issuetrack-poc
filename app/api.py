@@ -538,6 +538,7 @@ def _overdue(due_date, status, project_archived) -> bool:
 def list_issues(workspace_id: str, request: Request,
                 status: Optional[str] = None, priority: Optional[str] = None,
                 assignee_id: Optional[str] = None, overdue: Optional[str] = None,
+                project_id: Optional[str] = None,
                 page_no: Optional[str] = Query(None, alias="page"),
                 page_size: Optional[str] = Query(None, alias="page_size")):
     conn, _, _ = _ws_ctx(request, workspace_id)
@@ -547,6 +548,8 @@ def list_issues(workspace_id: str, request: Request,
         validate_enum(priority, PRIORITIES, "priority")
     if assignee_id is not None:
         validate_id_ref(assignee_id, "assignee_id")
+    if project_id is not None:
+        validate_id_ref(project_id, "project_id")
     overdue_flag = None
     if overdue is not None:
         if overdue not in ("true", "false"):
@@ -565,6 +568,9 @@ def list_issues(workspace_id: str, request: Request,
     if assignee_id is not None:
         where.append("i.assignee_id=?")
         params.append(assignee_id)
+    if project_id is not None:
+        where.append("i.project_id=?")
+        params.append(project_id)
     where_sql = " AND ".join(where)
     rows = conn.execute(
         f"""SELECT i.*, p.archived AS project_archived FROM issues i

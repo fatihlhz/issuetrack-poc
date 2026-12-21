@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+data/issuetrack.db
+data/issuetrack.db-shm
+data/issuetrack.db-wal
