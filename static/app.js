@@ -387,7 +387,7 @@ async function openIssueDetail(issueId) {
     if (comments.items.length === 0) cl.appendChild(el("li", { class: "empty", text: "No comments yet." }));
     for (const c of comments.items) {
       const author = (members.find(m => m.user_id === c.author_id) || {}).display_name || c.author_id;
-      cl.appendChild(el("li", {}, el("strong", { text: author + " · " }), el("span", { text: c.created_at }), el("div", { text: c.body }))));
+      cl.appendChild(el("li", {}, el("strong", { text: author + " · " }), el("span", { text: c.created_at }), el("div", { text: c.body })));
     }
     $("detail-delete").classList.toggle("hidden", !(currentRole === "ADMIN"));
     dialog.dataset.issueId = issueId;
