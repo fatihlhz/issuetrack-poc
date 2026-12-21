@@ -4,14 +4,14 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _REPO_ROOT)
 
 import uvicorn  # noqa: E402
 
 from app.main import create_app  # noqa: E402
 
-_HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.environ.get("IT_DB_PATH", os.path.join(_HERE, "data", "issuetrack.db"))
+DB_PATH = os.environ.get("IT_DB_PATH", os.path.join(_REPO_ROOT, "data", "issuetrack.db"))
 
 app = create_app(DB_PATH)
 
