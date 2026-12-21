@@ -1,3 +1,54 @@
+# CHANGE SUMMARY — Bug Fix: Web UI serves HTML as JSON (broken frontend)
+
+Date: 2026-12-21 (UTC) · Branch: `fix/static-content-type` · Application: **IssueTrack Lite**
+
+## Scope
+
+Fixed two related bugs that broke the web UI at `GET /`:
+
+1. `app/main.py` — the `/`, `/app.js`, and `/styles.css` routes returned plain
+   Python `str`, which FastAPI serializes as `application/json` (body was a JSON
+   string like `"<!doctype html>..."`), so the browser showed raw escaped HTML
+   instead of the IssueTrack Lite UI and assets did not load correctly.
+2. `run.py` — `os.path.dirname` was applied twice for both the `sys.path`
+   insert and the default `IT_DB_PATH`, pointing the DB at a parent
+   `data/issuetrack.db` instead of `<repo>/data/issuetrack.db`.
+
+No API behavior was changed.
+
+## Code change
+
+`app/main.py`:
+- `/` now returns `HTMLResponse(fh.read())` → `Content-Type: text/html; charset=utf-8`
+- `/app.js` now returns `Response(fh.read(), media_type="application/javascript")`
+- `/styles.css` now returns `Response(fh.read(), media_type="text/css")`
+- Added `HTMLResponse, Response` to the `fastapi.responses` import.
+
+`run.py`:
+- `_REPO_ROOT = os.path.dirname(os.path.abspath(__file__))` (single dirname)
+  used for both `sys.path.insert(0, _REPO_ROOT)` and the default
+  `IT_DB_PATH = os.path.join(_REPO_ROOT, "data", "issuetrack.db")`.
+
+## Test evidence
+
+- Full regression run: **75 passed, 0 failed** (`python -m pytest tests -q`)
+  — zero regression.
+- Manual verification via `python run.py` + curl:
+  - `GET /` → `content-type: text/html; charset=utf-8`, body starts with
+    `<!doctype html>` (login UI renders, no JSON wrapper)
+  - `GET /app.js` → `content-type: application/javascript`
+  - `GET /styles.css` → `content-type: text/css; charset=utf-8`
+  - `GET /api/ping` → `{"ping":"pong"}` (unchanged)
+  - Default DB now created at `<repo>/data/issuetrack.db`
+
+## Commits
+
+| SHA | Message |
+|-----|---------|
+| (this PR) | `fix: serve static UI content with correct Content-Type and fix DB path in run.py` |
+
+---
+
 # CHANGE SUMMARY — Feature Issue #1: Add /api/ping health check endpoint
 
 Date: 2026-11-29 (UTC) · Branch: `feat/ping-endpoint` · Application: **IssueTrack Lite**

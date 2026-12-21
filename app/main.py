@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .api import router as api_router
 from .db import DB
@@ -50,17 +50,17 @@ def create_app(db_path: str, disable_ratelimit: bool = False, auto_seed: bool = 
     @app.get("/", include_in_schema=False)
     def index():
         with open(os.path.join(STATIC_DIR, "index.html"), encoding="utf-8") as fh:
-            return fh.read()
+            return HTMLResponse(fh.read())
 
     @app.get("/app.js", include_in_schema=False)
     def app_js():
         with open(os.path.join(STATIC_DIR, "app.js"), encoding="utf-8") as fh:
-            return fh.read()
+            return Response(fh.read(), media_type="application/javascript")
 
     @app.get("/styles.css", include_in_schema=False)
     def styles():
         with open(os.path.join(STATIC_DIR, "styles.css"), encoding="utf-8") as fh:
-            return fh.read()
+            return Response(fh.read(), media_type="text/css")
 
     # ---------------- error handlers ----------------
 
