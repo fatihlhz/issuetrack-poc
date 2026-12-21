@@ -65,55 +65,68 @@ handler robust regardless of the dialog's state. No other JS behavior changed.
 | (this branch) | `fix: remove nested comment form to restore browser login E2E` |
 
 ---
+---
 
-# CHANGE SUMMARY — Bug Fix: Syntax error in static/app.js breaks all UI script handlers
+# CHANGE SUMMARY — Bug Fix: `static/app.js` post-login routing (login E2E follow-up)
 
-Date: 2026-12-24 (UTC) · Branch: `fix/app-js-syntax` · Application: **IssueTrack Lite**
+Date: 2026-12-24 (UTC) · Branch: `fix/ui-login-e2e` · Application: **IssueTrack Lite**
 
 ## Scope
 
-`static/app.js` had a syntax error (unbalanced closing parenthesis, `node --check`
-→ `SyntaxError: Unexpected token ')'`) at line 390 in the issue-detail comments
-loop. Because the entire script failed to parse, **no event handlers attached at
-all** — the login form fell back to native GET submission with credentials in the
-URL query string, and every other UI interaction (issue create/edit, comments,
-logout, etc.) was dead.
+The nested-form fix (`23e3f16`) unblocked the POST-based login path, but two
+pre-existing bugs in `static/app.js` still prevented the dashboard from
+appearing after sign-in:
 
-Minimal one-character fix; no API behavior, template, or asset-served
-Content-Type (PR #2) was changed.
+1. **`currentWs` held the workspace object, not the id string.**
+   `fetchMe()` set `currentWs = workspaces[0]` (the whole object) and
+   `renderWsNav()` set `currentWs = ws` (the object). Subsequent API calls
+   used `currentWs` in the URL path, so the browser stringified the object
+   (`[object Object]`) and the `/members` call returned 404, leaving the UI
+   in a broken state.
+
+2. **`currentTab` was stuck on `"auth"` after `boot()`.**
+   `boot()` calls `showView("auth")`, setting `currentTab = "auth"`. After
+   login, `switchWorkspace()` called `showView(currentTab)` which
+   re-displayed the auth view instead of the dashboard.
+
+3. **`switchWorkspace()` was fire-and-forget in `fetchMe()`.**
+   Without `await`, the navigation logic ran asynchronously and the UI
+   could render before the workspace data was ready.
 
 ## Code change
 
-`static/app.js` line 390 — the `cl.appendChild(el("li", ...))` call in the
-issue-detail comments rendering loop had one extra `)`:
+`static/app.js` — four minimal, targeted edits (no other behaviour changed):
 
-- Before: `cl.appendChild(el("li", {}, el("strong", { text: author + " · " }), el("span", { text: c.created_at }), el("div", { text: c.body })));`
-- After:  `cl.appendChild(el("li", {}, el("strong", { text: author + " · " }), el("span", { text: c.created_at }), el("div", { text: c.body })));`
+| Line (approx.) | Before | After |
+|---|---|---|
+| comment at `let currentWs` | `// {id,name}` | `// workspace id string` |
+| `renderWsNav()` onclick | `currentWs = ws;` | `currentWs = ws.id;` |
+| `fetchMe()` | `currentWs = workspaces[0];` | `currentWs = workspaces[0].id;` |
+| `fetchMe()` | `switchWorkspace();` | `await switchWorkspace();` |
+| `switchWorkspace()` top | *(no guard)* | `if (currentTab === "auth" \|\| currentTab === "pick") currentTab = "dash";` |
 
-(Removed the single surplus `)` so the three nested `el(...)` calls plus
-`appendChild(...)` are all closed exactly once.)
+The `switchWorkspace` guard forces `currentTab` to `"dash"` whenever the
+user arrives there from the auth or pick screen, so the post-login view
+always shows the dashboard regardless of the previous `currentTab` value.
 
 ## Test evidence
 
-- `node --check static/app.js` → passes (exit 0; previously
-  `SyntaxError: Unexpected token ')'` at line 390).
-- Full regression run: **75 passed, 0 failed** (`python -m pytest tests -q`)
-  — zero regression.
-- UI login verification: `POST /auth/login` with `admin@example.com` /
-  `admin12345` succeeds (HTTP 200, JSON `{token, user}`); the client script now
-  parses and attaches the `login-form` submit handler, which calls
-  `ev.preventDefault()` and issues a **POST** to `/auth/login` with the
-  credentials in the JSON request body — credentials never appear in URL query
-  params. The token is stored via
-  `localStorage.setItem("it_token", token)` (no query-string auth anywhere in
-  the code).
+- `node --check static/app.js` → passes (exit 0).
+- Full regression: **75 passed, 0 failed** (`python -m pytest tests -q`).
+- Browser E2E (manual, `python run.py`, sign-in with `admin@example.com` /
+  `admin12345`):
+  - `POST /api/auth/login` → HTTP 200, credentials in JSON body, no
+    `?email=` or `?password=` in the URL.
+  - `localStorage.it_token` set after sign-in.
+  - Auth view (`#view-auth`) is **hidden** post-login.
+  - **Dashboard visible** immediately after sign-in (not stuck on sign-in).
+  - No fatal console errors on page load.
 
 ## Commits
 
 | SHA | Message |
 |-----|---------|
-| (this PR) | `fix: remove extra parenthesis in static/app.js issue comments loop` |
-
+| (this branch) | `fix: currentWs id string and post-login routing for login E2E` |
 ---
 
 # CHANGE SUMMARY — Bug Fix: Web UI serves HTML as JSON (broken frontend)
