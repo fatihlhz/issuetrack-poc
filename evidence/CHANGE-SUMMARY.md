@@ -1,4 +1,56 @@
+# CHANGE SUMMARY — Bug Fix: Syntax error in static/app.js breaks all UI script handlers
+
+Date: 2026-12-24 (UTC) · Branch: `fix/app-js-syntax` · Application: **IssueTrack Lite**
+
+## Scope
+
+`static/app.js` had a syntax error (unbalanced closing parenthesis, `node --check`
+→ `SyntaxError: Unexpected token ')'`) at line 390 in the issue-detail comments
+loop. Because the entire script failed to parse, **no event handlers attached at
+all** — the login form fell back to native GET submission with credentials in the
+URL query string, and every other UI interaction (issue create/edit, comments,
+logout, etc.) was dead.
+
+Minimal one-character fix; no API behavior, template, or asset-served
+Content-Type (PR #2) was changed.
+
+## Code change
+
+`static/app.js` line 390 — the `cl.appendChild(el("li", ...))` call in the
+issue-detail comments rendering loop had one extra `)`:
+
+- Before: `cl.appendChild(el("li", {}, el("strong", { text: author + " · " }), el("span", { text: c.created_at }), el("div", { text: c.body })));`
+- After:  `cl.appendChild(el("li", {}, el("strong", { text: author + " · " }), el("span", { text: c.created_at }), el("div", { text: c.body })));`
+
+(Removed the single surplus `)` so the three nested `el(...)` calls plus
+`appendChild(...)` are all closed exactly once.)
+
+## Test evidence
+
+- `node --check static/app.js` → passes (exit 0; previously
+  `SyntaxError: Unexpected token ')'` at line 390).
+- Full regression run: **75 passed, 0 failed** (`python -m pytest tests -q`)
+  — zero regression.
+- UI login verification: `POST /auth/login` with `admin@example.com` /
+  `admin12345` succeeds (HTTP 200, JSON `{token, user}`); the client script now
+  parses and attaches the `login-form` submit handler, which calls
+  `ev.preventDefault()` and issues a **POST** to `/auth/login` with the
+  credentials in the JSON request body — credentials never appear in URL query
+  params. The token is stored via
+  `localStorage.setItem("it_token", token)` (no query-string auth anywhere in
+  the code).
+
+## Commits
+
+| SHA | Message |
+|-----|---------|
+| (this PR) | `fix: remove extra parenthesis in static/app.js issue comments loop` |
+
+---
+
 # CHANGE SUMMARY — Bug Fix: Web UI serves HTML as JSON (broken frontend)
+
+
 
 Date: 2026-12-21 (UTC) · Branch: `fix/static-content-type` · Application: **IssueTrack Lite**
 
