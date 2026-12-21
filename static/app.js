@@ -6,7 +6,7 @@ const API = "/api";
 let token = localStorage.getItem("it_token") || null;
 let me = null;
 let workspaces = [];
-let currentWs = null; // {id,name}
+let currentWs = null; // workspace id string
 let currentRole = null;
 let members = [];
 
@@ -75,7 +75,7 @@ function renderWsNav() {
       "aria-current": ws.id === currentWs ? "true" : "false",
       title: "Switch to " + ws.name,
       onclick: () => {
-        currentWs = ws;
+        currentWs = ws.id;
         switchWorkspace();
       },
     }));
@@ -97,12 +97,13 @@ async function fetchMe() {
     return;
   }
   if (!currentWs || !workspaces.find(w => w.id === currentWs)) {
-    currentWs = workspaces[0];
+    currentWs = workspaces[0].id;
   }
-  switchWorkspace();
+  await switchWorkspace();
 }
 
 async function switchWorkspace() {
+  if (currentTab === "auth" || currentTab === "pick") currentTab = "dash";
   currentRole = (workspaces.find(w => w.id === currentWs) || {}).role;
   members = (await api(`/workspaces/${currentWs}/members`)).items;
   renderWsNav();
@@ -429,6 +430,7 @@ $("detail-delete").addEventListener("click", async () => {
 $("comment-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const id = $("issue-detail").dataset.issueId;
+  if (!id) { setStatus($("comment-status"), "No issue selected.", false); return; }
   const body = { body: $("comment-body").value.trim() };
   try {
     const c = await api(`/workspaces/${currentWs}/issues/${id}/comments`, { method: "POST", body });
