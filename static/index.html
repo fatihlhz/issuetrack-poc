@@ -167,19 +167,19 @@
           <select id="detail-assignee"></select>
         </div>
         <p id="detail-actions"></p>
-        <h3>Comments</h3>
-        <ul id="detail-comments"></ul>
-        <form id="comment-form" class="form">
-          <label for="comment-body">Add comment</label>
-          <textarea id="comment-body" name="body" rows="3" maxlength="2000" required></textarea>
-          <button type="submit">Post comment</button>
-          <p id="comment-status" class="form-status" role="status"></p>
-        </form>
         <menu>
           <button type="submit" value="close">Close</button>
           <button type="button" id="detail-save">Save changes</button>
           <button type="button" id="detail-delete" class="danger hidden">Delete issue</button>
         </menu>
+      </form>
+      <h3>Comments</h3>
+      <ul id="detail-comments"></ul>
+      <form id="comment-form" class="form">
+        <label for="comment-body">Add comment</label>
+        <textarea id="comment-body" name="body" rows="3" maxlength="2000" required></textarea>
+        <button type="submit">Post comment</button>
+        <p id="comment-status" class="form-status" role="status"></p>
       </form>
     </dialog>
   </main>

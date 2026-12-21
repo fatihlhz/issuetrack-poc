@@ -1,3 +1,71 @@
+# CHANGE SUMMARY — Bug Fix: Browser login E2E failure (FR-002 / AC-002) from nested forms
+
+Date: 2026-12-21 (UTC) · Branch: `fix/ui-login-e2e` · Application: **IssueTrack Lite**
+
+## Scope
+
+Browser login E2E (`FR-002` / `AC-002`) was failing because the web UI contained
+**nested `<form>` elements** in `static/index.html`. The issue-detail dialog's
+`<form id="detail-form">` wrapped the comment form
+`<form id="comment-form">`, which is invalid HTML. Browsers silently omit a form
+nested inside another form from the parsed DOM, so the `#comment-form` element
+was missing at runtime. As a result, `$("comment-form").addEventListener` at
+`static/app.js` ~line 429 threw
+`TypeError: Cannot read properties of null (reading 'addEventListener')`
+(`$("comment-form")` returned `null`).
+
+That exception interrupted script execution before it could reach the
+`login-form` submit handler (~line 474). With no JS handler attached to the
+login form, the browser fell back to a **native GET submission**, sending the
+credentials as URL query parameters
+(`GET /?email=...&password=...`) instead of a `POST /auth/login` request —
+exactly the failure mode called out by `FR-002` / `AC-002`.
+
+The fix removes the nested form so the page parses cleanly and all UI handlers
+attach, restoring the POST-based login with the token stored in `localStorage`
+(no credentials in the URL).
+
+## Code change
+
+`static/index.html` — the `#issue-detail` `<dialog>` previously had
+`#comment-form` inside `#detail-form`. Restructured so `#comment-form` is a
+**sibling** of `#detail-form` (moved outside it, directly under the dialog).
+`#detail-form` now closes before the comments heading/list and the
+`#comment-form` open. The comment form still lives inside the dialog, so it
+shows/hides with the issue detail view, but it is no longer nested inside
+another `<form>`, eliminating the invalid nested-forms HTML. No other markup,
+CSS classes, or element ids were changed.
+
+`static/app.js` — one defensive guard added to the comment-form submit handler
+(~line 429): it now returns early with a "No issue selected." status when
+`#issue-detail` has no `dataset.issueId`. This is a no-op for the normal flow
+(a comment is only ever posted after an issue detail is opened) and makes the
+handler robust regardless of the dialog's state. No other JS behavior changed.
+
+## Test evidence
+
+- `node --check static/app.js` → passes (exit 0).
+- Full regression run: **75 passed, 0 failed** (`python -m pytest tests -q`)
+  — zero regression.
+- Browser login E2E verification (`python run.py`, then manual sign-in with
+  `admin@example.com` / `admin12345`):
+  - `POST /api/auth/login` → **HTTP 200 OK** (`auth.login.ok` logged), with
+    credentials in the JSON request body — no credentials in the URL query
+    string.
+  - Followed by `GET /api/me` → **HTTP 200 OK** using the returned Bearer
+    token, which the client stores via `localStorage.setItem("it_token", token)`.
+  - The `#comment-form` element now resolves in the DOM (no
+    `TypeError: Cannot read properties of null`), so the script runs to
+    completion and the `login-form` submit handler attaches.
+
+## Commits
+
+| SHA | Message |
+|-----|---------|
+| (this branch) | `fix: remove nested comment form to restore browser login E2E` |
+
+---
+
 # CHANGE SUMMARY — Bug Fix: Syntax error in static/app.js breaks all UI script handlers
 
 Date: 2026-12-24 (UTC) · Branch: `fix/app-js-syntax` · Application: **IssueTrack Lite**

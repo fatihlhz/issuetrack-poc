@@ -429,6 +429,7 @@ $("detail-delete").addEventListener("click", async () => {
 $("comment-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const id = $("issue-detail").dataset.issueId;
+  if (!id) { setStatus($("comment-status"), "No issue selected.", false); return; }
   const body = { body: $("comment-body").value.trim() };
   try {
     const c = await api(`/workspaces/${currentWs}/issues/${id}/comments`, { method: "POST", body });
